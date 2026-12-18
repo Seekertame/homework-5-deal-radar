@@ -2,7 +2,6 @@ package academy.dealradar.cli;
 
 import academy.dealradar.config.ConfigException;
 import academy.dealradar.config.ConfigLoader;
-import academy.dealradar.provider.ProviderException;
 import academy.dealradar.service.OfferSearchService;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
@@ -46,15 +45,15 @@ public final class DealRadarCommand implements Callable<Integer> {
                 printer.printError("Неизвестный товар: " + productId);
                 return ExitCode.USAGE;
             }
-            var selectedProduct = product.get();
-            var best = search.findBestOffer(config, selectedProduct);
-            best.ifPresentOrElse(printer::printOffer, () -> printer.printNoOffers(selectedProduct.id()));
-            return ExitCode.OK;
+            var result = search.search(config, product.get());
+            printer.printResult(result);
+            return result.isSuccessful() ? ExitCode.OK : ExitCode.SOFTWARE;
         } catch (ConfigException e) {
             printer.printError("Ошибка конфигурации: " + e.getMessage());
             return ExitCode.USAGE;
-        } catch (ProviderException e) {
-            printer.printError("Ошибка провайдера " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            printer.printError("Поиск прерван");
             return ExitCode.SOFTWARE;
         }
     }

@@ -1,11 +1,17 @@
 package academy.dealradar.provider;
 
+import academy.dealradar.model.ProviderError;
+import org.jspecify.annotations.Nullable;
+
 public final class ProviderException extends RuntimeException {
-    public ProviderException(String providerId, String message) {
-        super(providerId + ": " + message);
+    private final ProviderError error;
+
+    public ProviderException(ProviderError error, @Nullable Throwable cause) {
+        super(error.providerId() + ": " + error.message(), cause);
+        this.error = error;
     }
 
-    public ProviderException(String providerId, String message, Throwable cause) {
-        super(providerId + ": " + message, cause);
+    public ProviderError error() {
+        return error;
     }
 }

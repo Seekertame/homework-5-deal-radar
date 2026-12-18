@@ -27,18 +27,27 @@ class DealRadarCommandTest {
     }
 
     @Test
-    void printsOfferFromProviderAEvenWhenItIsListedLast(@TempDir Path directory) throws IOException {
-        var result = run(directory, "", "headphones-x");
+    void selectsCheaperProviderBEvenWhenListedFirst(@TempDir Path directory) throws IOException {
+        var result = runWithBoth(directory, "");
 
         assertThat(result.exitCode()).as(result.toString()).isZero();
         assertThat(result.stdout())
                 .contains(
-                        "provider-a",
-                        "Наушники X (a)",
-                        "7 490,00 RUB",
-                        "2 дня",
-                        "https://partner-a.example/headphones-x");
+                        "Провайдер: provider-b",
+                        "Наушники X (b)",
+                        "7 390,00 RUB",
+                        "5 дней",
+                        "https://partner-b.example/headphones-x");
         assertThat(result.stderr()).isEmpty();
+    }
+
+    @Test
+    void returnsOfferAndReportsFailureOfAnotherProvider(@TempDir Path directory) throws IOException {
+        var result = runWithBoth(directory, "?mode=500");
+
+        assertThat(result.exitCode()).isZero();
+        assertThat(result.stdout()).contains("Провайдер: provider-b");
+        assertThat(result.stderr()).contains("provider-a", "500");
     }
 
     @Test
@@ -101,17 +110,24 @@ class DealRadarCommandTest {
 
     @Test
     void reportsProviderTimeout(@TempDir Path directory) throws IOException {
-        var result = run(directory, "?mode=slow", "headphones-x", 400);
+        var result = run(directory, "?mode=slow", "headphones-x", 400, "");
 
         assertThat(result.exitCode()).isEqualTo(1);
         assertThat(result.stderr()).contains("provider-a", "400 мс").doesNotContain("Exception");
     }
 
     private static CliRunner.Result run(Path directory, String query, String product) throws IOException {
-        return run(directory, query, product, 3000);
+        return run(directory, query, product, 3000, "");
     }
 
-    private static CliRunner.Result run(Path directory, String query, String product, int timeoutMs)
+    private static CliRunner.Result runWithBoth(Path directory, String query) throws IOException {
+        var providerB = """
+                {"id":"provider-b","url":"http://localhost:%d/provider-b/offers"},
+                """.formatted(server.getAddress().getPort());
+        return run(directory, query, "headphones-x", 3000, providerB);
+    }
+
+    private static CliRunner.Result run(Path directory, String query, String product, int timeoutMs, String providerB)
             throws IOException {
         var config = directory.resolve("product prices.json");
         Files.writeString(config, """
@@ -119,11 +135,11 @@ class DealRadarCommandTest {
                   "timeoutMs": %3$d, "retryCount": 0, "currency": "RUB",
                   "products": [{"id":"headphones-x","targetPriceMinor":700000}],
                   "providers": [
-                    {"id":"provider-b","url":"http://localhost:%1$d/provider-b/offers"},
+                    %4$s
                     {"id":"provider-a","url":"http://localhost:%1$d/provider-a/offers%2$s"}
                   ]
                 }
-                """.formatted(server.getAddress().getPort(), query, timeoutMs));
+                """.formatted(server.getAddress().getPort(), query, timeoutMs, providerB));
         return CliRunner.run("--config", config.toString(), "--product", product);
     }
 

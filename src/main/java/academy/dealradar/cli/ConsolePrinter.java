@@ -2,6 +2,7 @@ package academy.dealradar.cli;
 
 import academy.dealradar.model.Money;
 import academy.dealradar.model.Offer;
+import academy.dealradar.model.SearchResult;
 import java.io.PrintStream;
 import java.util.Locale;
 
@@ -21,8 +22,33 @@ public final class ConsolePrinter {
         this.err = err;
     }
 
-    public void printOffer(Offer offer) {
-        out.println("Товар: " + offer.productId());
+    public void printResult(SearchResult result) {
+        out.println("Товар: " + result.productId());
+        for (var provider : result.providerResults()) {
+            if (provider.error().isPresent()) {
+                printError(provider.providerId() + ": " + provider.error().get().message());
+            } else if (provider.offers().isEmpty()) {
+                out.println(provider.providerId() + ": нет предложений");
+            } else {
+                provider.offers().forEach(this::printSummary);
+            }
+        }
+        if (result.isSuccessful()) {
+            result.bestOffer().ifPresentOrElse(this::printOffer, () -> printNoOffers(result.productId()));
+        } else {
+            printError("Не удалось получить данные ни от одного провайдера");
+        }
+    }
+
+    private void printSummary(Offer offer) {
+        var details = offer.available()
+                ? "доставка " + offer.deliveryDays() + " " + dayUnit(offer.deliveryDays())
+                : "нет в наличии";
+        out.println(offer.providerId() + ": " + formatMoney(offer.price()) + ", " + details);
+    }
+
+    private void printOffer(Offer offer) {
+        out.println();
         out.println("Лучшее предложение: " + offer.title());
         out.println("Провайдер: " + offer.providerId());
         out.println("Цена: " + formatMoney(offer.price()));
@@ -30,7 +56,7 @@ public final class ConsolePrinter {
         out.println("Ссылка: " + offer.url());
     }
 
-    public void printNoOffers(String productId) {
+    private void printNoOffers(String productId) {
         out.println("Нет доступных предложений для товара " + productId);
     }
 

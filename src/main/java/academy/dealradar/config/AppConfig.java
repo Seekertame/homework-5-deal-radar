@@ -33,10 +33,4 @@ public record AppConfig(
                 .filter(product -> product.id().equals(productId))
                 .findFirst();
     }
-
-    public Optional<ProviderConfig> findProvider(String providerId) {
-        return providers.stream()
-                .filter(provider -> provider.id().equals(providerId))
-                .findFirst();
-    }
 }

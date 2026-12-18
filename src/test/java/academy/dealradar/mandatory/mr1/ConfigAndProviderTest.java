@@ -51,12 +51,12 @@ class ConfigAndProviderTest {
 
     @Test
     @DisplayName("Запрос к одному провайдеру выполняется, ответ превращается в Offer")
-    void singleProviderResponseBecomesOffer() throws IOException {
+    void singleProviderResponseBecomesOffer() throws IOException, InterruptedException {
         var server = MockPartnerServer.start(0);
         try (var http = HttpClient.newHttpClient()) {
             var url = URI.create("http://localhost:" + server.getAddress().getPort() + "/provider-a/offers");
             var provider = new ProviderConfig("provider-a", url);
-            var body = new ProviderClient(http).fetchOffers(provider, "headphones-x", 3000);
+            var body = new ProviderClient(http).fetchOffers(provider, "headphones-x", 3000, 0);
             var offers = new ProviderAAdapter().parseOffers(body, "headphones-x", provider.id());
 
             assertThat(offers)
