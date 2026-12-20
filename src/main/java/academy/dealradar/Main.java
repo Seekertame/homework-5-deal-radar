@@ -10,6 +10,7 @@ import academy.dealradar.provider.ProviderCAdapter;
 import academy.dealradar.provider.ProviderClient;
 import academy.dealradar.service.OfferSearchService;
 import academy.dealradar.service.OfferSelector;
+import academy.dealradar.service.PriceCheckService;
 import java.net.http.HttpClient;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -30,7 +31,8 @@ public final class Main {
                 var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var search = new OfferSearchService(new ProviderClient(http), adapters, new OfferSelector(), executor);
             var printer = new ConsolePrinter(System.out, System.err);
-            var command = new DealRadarCommand(new ConfigLoader(), search, printer);
+            var checks = new PriceCheckService(search);
+            var command = new DealRadarCommand(new ConfigLoader(), checks, printer);
             exitCode = new CommandLine(command).execute(args.length == 0 ? new String[] {"--help"} : args);
         }
         System.exit(exitCode);

@@ -2,6 +2,7 @@ package academy.dealradar.cli;
 
 import academy.dealradar.model.Money;
 import academy.dealradar.model.Offer;
+import academy.dealradar.model.RunReport;
 import academy.dealradar.model.SearchResult;
 import java.io.PrintStream;
 import java.util.Locale;
@@ -22,7 +23,16 @@ public final class ConsolePrinter {
         this.err = err;
     }
 
-    public void printResult(SearchResult result) {
+    public void printReport(RunReport report) {
+        for (var product : report.products()) {
+            printResult(product.result());
+            for (var alert : product.alerts()) {
+                out.println("Алерт: " + alert.code());
+            }
+        }
+    }
+
+    private void printResult(SearchResult result) {
         out.println("Товар: " + result.productId());
         for (var provider : result.providerResults()) {
             if (provider.error().isPresent()) {

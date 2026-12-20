@@ -23,3 +23,7 @@ desktop.ini
 *.hprof
 hs_err_pid*
 replay_pid*
+
+/data/price-history.json
+/reports/report.json
+/reports/report.md

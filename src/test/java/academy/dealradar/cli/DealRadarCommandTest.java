@@ -78,7 +78,7 @@ class DealRadarCommandTest {
     void rejectsInvalidConfig(@TempDir Path directory) throws IOException {
         var config = Files.writeString(directory.resolve("broken.json"), "{");
 
-        var result = CliRunner.run("--config", config.toString(), "--product", "headphones-x");
+        var result = CliRunner.run(directory, null, "--config", config.toString(), "--product", "headphones-x");
 
         assertThat(result.exitCode()).isEqualTo(2);
         assertThat(result.stderr()).contains("Ошибка конфигурации").doesNotContain("Exception");
@@ -140,7 +140,7 @@ class DealRadarCommandTest {
                   ]
                 }
                 """.formatted(server.getAddress().getPort(), query, timeoutMs, providerB));
-        return CliRunner.run("--config", config.toString(), "--product", product);
+        return CliRunner.run(directory, null, "--config", config.toString(), "--product", product);
     }
 
     @Test
